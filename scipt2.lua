@@ -1,162 +1,171 @@
 -- rufocheck | Blox Strike
--- Executor: Xeno
--- Client-side
+-- Executor: XENO
+-- Client-side ONLY
+
+print("rufocheck loading...")
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
-local LocalPlayer = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
+local LP = Players.LocalPlayer
 
 -- ================= GUI =================
-local gui = Instance.new("ScreenGui", game.CoreGui)
+local gui = Instance.new("ScreenGui")
 gui.Name = "rufocheck"
+gui.Parent = gethui()
 gui.Enabled = true
 
-local frame = Instance.new("Frame", gui)
-frame.Size = UDim2.fromScale(0.28, 0.35)
-frame.Position = UDim2.fromScale(0.05, 0.3)
-frame.BackgroundColor3 = Color3.fromRGB(10,10,10)
-frame.BorderSizePixel = 2
-frame.BorderColor3 = Color3.fromRGB(0,170,255)
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.fromScale(0.28, 0.36)
+main.Position = UDim2.fromScale(0.05, 0.3)
+main.BackgroundColor3 = Color3.fromRGB(10,10,10)
+main.BorderSizePixel = 2
+main.BorderColor3 = Color3.fromRGB(0,170,255)
 
-local title = Instance.new("TextLabel", frame)
-title.Size = UDim2.fromScale(1,0.15)
-title.Text = "rufocheck"
+local title = Instance.new("TextLabel", main)
+title.Size = UDim2.fromScale(1,0.14)
 title.BackgroundTransparency = 1
+title.Text = "rufocheck"
 title.TextColor3 = Color3.fromRGB(0,170,255)
 title.Font = Enum.Font.GothamBold
 title.TextScaled = true
 
 -- Tabs
-local espBtn = Instance.new("TextButton", frame)
-espBtn.Position = UDim2.fromScale(0.05,0.18)
-espBtn.Size = UDim2.fromScale(0.4,0.15)
+local espBtn = Instance.new("TextButton", main)
+espBtn.Position = UDim2.fromScale(0.05,0.16)
+espBtn.Size = UDim2.fromScale(0.4,0.13)
 espBtn.Text = "Smart ESP"
 espBtn.BackgroundColor3 = Color3.fromRGB(20,20,20)
 espBtn.TextColor3 = Color3.fromRGB(0,170,255)
 
-local aimBtn = Instance.new("TextButton", frame)
-aimBtn.Position = UDim2.fromScale(0.55,0.18)
-aimBtn.Size = UDim2.fromScale(0.4,0.15)
+local aimBtn = Instance.new("TextButton", main)
+aimBtn.Position = UDim2.fromScale(0.55,0.16)
+aimBtn.Size = UDim2.fromScale(0.4,0.13)
 aimBtn.Text = "Aimbot"
 aimBtn.BackgroundColor3 = Color3.fromRGB(20,20,20)
 aimBtn.TextColor3 = Color3.fromRGB(0,170,255)
 
-local espFrame = Instance.new("Frame", frame)
-espFrame.Position = UDim2.fromScale(0.05,0.36)
-espFrame.Size = UDim2.fromScale(0.9,0.6)
+local espFrame = Instance.new("Frame", main)
+espFrame.Position = UDim2.fromScale(0.05,0.32)
+espFrame.Size = UDim2.fromScale(0.9,0.63)
 espFrame.BackgroundTransparency = 1
 
 local aimFrame = espFrame:Clone()
-aimFrame.Parent = frame
+aimFrame.Parent = main
 aimFrame.Visible = false
 
--- ================= ESP =================
-local drawings = {}
+-- ================= SMART ESP =================
+local ESP = {}
 
-local function clearESP(plr)
-	if drawings[plr] then
-		for _,d in pairs(drawings[plr]) do
-			d:Remove()
+local function removeESP(plr)
+	if ESP[plr] then
+		for _,v in pairs(ESP[plr]) do
+			if v.Remove then v:Remove() end
 		end
 	end
-	drawings[plr] = nil
+	ESP[plr] = nil
 end
 
-local function createESP(plr)
-	if plr == LocalPlayer then return end
-	drawings[plr] = {
+local function newESP(plr)
+	ESP[plr] = {
 		box = Drawing.new("Square"),
 		name = Drawing.new("Text"),
-		health = Drawing.new("Text"),
-		distance = Drawing.new("Text")
+		hp = Drawing.new("Text"),
+		dist = Drawing.new("Text")
 	}
-	for _,d in pairs(drawings[plr]) do
+	for _,d in pairs(ESP[plr]) do
 		d.Visible = false
 		d.Thickness = 1.5
 	end
 end
 
 RunService.RenderStepped:Connect(function()
+	local lpChar = LP.Character
+	local lpHRP = lpChar and lpChar:FindFirstChild("HumanoidRootPart")
+	if not lpHRP then return end
+
 	for _,plr in pairs(Players:GetPlayers()) do
-		if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
-			if not drawings[plr] then createESP(plr) end
+		if plr ~= LP and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+			if not ESP[plr] then newESP(plr) end
 
 			local hrp = plr.Character.HumanoidRootPart
 			local hum = plr.Character:FindFirstChildOfClass("Humanoid")
-			local pos, onscreen = Camera:WorldToViewportPoint(hrp.Position)
+			local pos, on = Camera:WorldToViewportPoint(hrp.Position)
 
-			local isEnemy = plr.Team ~= LocalPlayer.Team
-			local color = isEnemy and Color3.fromRGB(170,0,255) or Color3.fromRGB(0,255,0)
+			local enemy = plr.Team ~= LP.Team
+			local color = enemy and Color3.fromRGB(170,0,255) or Color3.fromRGB(0,255,0)
 
-			if onscreen then
-				local dist = (LocalPlayer.Character.HumanoidRootPart.Position - hrp.Position).Magnitude
+			if on then
+				local distance = (lpHRP.Position - hrp.Position).Magnitude
 
-				local box = drawings[plr].box
-				box.Size = Vector2.new(40,60)
-				box.Position = Vector2.new(pos.X-20,pos.Y-30)
+				local box = ESP[plr].box
+				box.Size = Vector2.new(42,62)
+				box.Position = Vector2.new(pos.X-21, pos.Y-31)
 				box.Color = color
 				box.Visible = true
 
-				drawings[plr].name.Text = plr.Name
-				drawings[plr].name.Position = Vector2.new(pos.X, pos.Y-40)
-				drawings[plr].name.Color = color
-				drawings[plr].name.Center = true
-				drawings[plr].name.Visible = true
+				local name = ESP[plr].name
+				name.Text = plr.Name
+				name.Position = Vector2.new(pos.X, pos.Y-40)
+				name.Center = true
+				name.Color = color
+				name.Visible = true
 
-				drawings[plr].health.Text = "HP: "..math.floor(hum.Health)
-				drawings[plr].health.Position = Vector2.new(pos.X, pos.Y+35)
-				drawings[plr].health.Color = color
-				drawings[plr].health.Center = true
-				drawings[plr].health.Visible = true
+				local hp = ESP[plr].hp
+				hp.Text = "HP: "..math.floor(hum.Health)
+				hp.Position = Vector2.new(pos.X, pos.Y+34)
+				hp.Center = true
+				hp.Color = color
+				hp.Visible = true
 
-				drawings[plr].distance.Text = math.floor(dist).."m"
-				drawings[plr].distance.Position = Vector2.new(pos.X, pos.Y+50)
-				drawings[plr].distance.Color = color
-				drawings[plr].distance.Center = true
-				drawings[plr].distance.Visible = true
+				local dist = ESP[plr].dist
+				dist.Text = math.floor(distance).."m"
+				dist.Position = Vector2.new(pos.X, pos.Y+48)
+				dist.Center = true
+				dist.Color = color
+				dist.Visible = true
 			else
-				clearESP(plr)
+				removeESP(plr)
 			end
 		else
-			clearESP(plr)
+			removeESP(plr)
 		end
 	end
 end)
 
 -- ================= HITBOX EXPANDER =================
-local hitboxEnabled = false
+local hitbox = false
 
 local function applyHitbox()
 	for _,plr in pairs(Players:GetPlayers()) do
-		if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("Head") then
-			local head = plr.Character.Head
-			if hitboxEnabled then
-				head.Size = Vector3.new(5,5,5)
-				head.Transparency = 0.5
-				head.CanCollide = false
+		if plr ~= LP and plr.Character and plr.Character:FindFirstChild("Head") then
+			local h = plr.Character.Head
+			if hitbox then
+				h.Size = Vector3.new(5,5,5)
+				h.Transparency = 0.5
+				h.CanCollide = false
 			else
-				head.Size = Vector3.new(2,1,1)
-				head.Transparency = 0
+				h.Size = Vector3.new(2,1,1)
+				h.Transparency = 0
 			end
 		end
 	end
 end
 
 local hbBtn = Instance.new("TextButton", aimFrame)
-hbBtn.Size = UDim2.fromScale(1,0.3)
-hbBtn.Text = "Big Head Mode (5x)"
+hbBtn.Size = UDim2.fromScale(1,0.25)
+hbBtn.Text = "Big Head Mode : OFF"
 hbBtn.BackgroundColor3 = Color3.fromRGB(20,20,20)
 hbBtn.TextColor3 = Color3.fromRGB(0,170,255)
 
 hbBtn.MouseButton1Click:Connect(function()
-	hitboxEnabled = not hitboxEnabled
+	hitbox = not hitbox
 	applyHitbox()
-	hbBtn.Text = hitboxEnabled and "Big Head: ON" or "Big Head: OFF"
+	hbBtn.Text = hitbox and "Big Head Mode : ON" or "Big Head Mode : OFF"
 end)
 
--- ================= TAB SWITCH =================
+-- ================= TABS =================
 espBtn.MouseButton1Click:Connect(function()
 	espFrame.Visible = true
 	aimFrame.Visible = false
@@ -167,8 +176,11 @@ aimBtn.MouseButton1Click:Connect(function()
 	aimFrame.Visible = true
 end)
 
--- ================= KEYBIND =================
+-- ================= KEY (INSERT) =================
 UIS.InputBegan:Connect(function(i,gp)
-	if not gp and i.KeyCode == Enum.KeyCode.LeftAlt then
+	if not gp and i.KeyCode == Enum.KeyCode.Insert then
 		gui.Enabled = not gui.Enabled
 	end
+end)
+
+print("rufocheck loaded ✓")
